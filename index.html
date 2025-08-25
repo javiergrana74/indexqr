@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Lector de QR para Google Sheets</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; margin: 20px; }
+        #reader { width: 100%; max-width: 500px; margin: auto; }
+        #result { margin-top: 20px; font-weight: bold; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>Lector de QR</h1>
+    <p>Escanea un código QR para guardarlo en Google Sheets.</p>
+    <div id="reader"></div>
+    <div id="result"></div>
+    <button onclick="startScanning()">Iniciar Escaneo</button>
+
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+    <script>
+        // PEGA AQUÍ LA URL DE TU SCRIPT DE GOOGLE APPS SCRIPT
+        const SCRIPT_URL = 'URL_DE_TU_SCRIPT_AQUI'; 
+
+        const html5QrCode = new Html5Qrcode("reader");
+
+        async function startScanning() {
+            try {
+                const config = {
+                    fps: 10,
+                    qrbox: { width: 250, height: 250 }
+                };
+                
+                // Inicia el escáner
+                const qrCodeMessage = await html5QrCode.scanFile(document.getElementById('reader'));
+
+                if (qrCodeMessage) {
+                    document.getElementById('result').textContent = 'QR leído: ' + qrCodeMessage;
+                    await sendDataToGoogleSheets(qrCodeMessage);
+                    // Detiene el escáner una vez que se ha leído el código
+                    await html5QrCode.stop();
+                }
+
+            } catch (error) {
+                console.error("Error al escanear o enviar datos:", error);
+                document.getElementById('result').textContent = 'Error: ' + error.message;
+            }
+        }
+
+        // Función para enviar los datos al script de Google Sheets
+        async function sendDataToGoogleSheets(qrValue) {
+            try {
+                const response = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // Necesario para evitar problemas de CORS en algunos navegadores
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ qrCodeValue: qrValue })
+                });
+
+                // Aunque la respuesta es 'no-cors', puedes verificar que la solicitud fue enviada
+                document.getElementById('result').textContent += ' | Datos enviados a Google Sheets.';
+
+            } catch (error) {
+                console.error("Error al enviar datos:", error);
+                document.getElementById('result').textContent += ' | Error al enviar datos.';
+            }
+        }
+    </script>
+</body>
+</html>
